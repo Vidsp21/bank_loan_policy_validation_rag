@@ -8648,6 +8648,273 @@
       "existing_loans": null,
       "number_of_dependents": null
     },
-    "rag_status": "COMPLETED"
+    "rag_status": "COMPLETED",
+    "policyRagResult": {
+      "application_id": "APP-2026-0003",
+      "bank_name": "HDFC BANK",
+      "loan_type": "PERSONAL_LOAN",
+      "policy_compliance_score": 66.67,
+      "parameters_checked": 9,
+      "parameters_matched": 6,
+      "parameters_failed": 1,
+      "parameters_unavailable": 2,
+      "parameters": {
+        "required_documents": {
+          "policy_requirement": [
+            "PAN card",
+            "Aadhaar or other accepted identity proof",
+            "Latest 3 salary slips",
+            "Latest 6 months bank statement showing salary credits",
+            "Latest income-tax return or Form 16 when requested"
+          ],
+          "candidate_value": [
+            "AADHAAR",
+            "PAN",
+            "PAYSLIP",
+            "FORM16",
+            "BANK_STATEMENT"
+          ],
+          "status": "FAIL",
+          "weight": 10.0,
+          "score": 0.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "min_age": {
+          "policy_requirement": {
+            "value": 21,
+            "unit": "years",
+            "raw": "21 years",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": 28.0,
+          "status": "MATCH",
+          "weight": 10.0,
+          "score": 10.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "max_age_at_maturity": {
+          "policy_requirement": {
+            "value": 60,
+            "unit": "years",
+            "raw": "60 years",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": 28.0,
+          "status": "MATCH",
+          "weight": 10.0,
+          "score": 10.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "min_income": {
+          "policy_requirement": {
+            "value": 50000,
+            "period": "monthly",
+            "unit": "INR",
+            "raw": "INR 50,000",
+            "label": "Minimum monthly net income",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": 68000.0,
+          "status": "MATCH",
+          "weight": 10.0,
+          "score": 10.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "min_credit_score": {
+          "policy_requirement": {
+            "value": 700,
+            "manual_review_below": null,
+            "raw": "700",
+            "label": "Minimum credit score",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": null,
+          "status": "UNAVAILABLE",
+          "weight": 10.0,
+          "score": 0.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "min_employment_duration": {
+          "policy_requirement": {
+            "total_years": 2,
+            "current_employer_years": null,
+            "raw": "2 years for salaried applicants",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": 4.6,
+          "status": "MATCH",
+          "weight": 10.0,
+          "score": 10.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "max_loan_amount": {
+          "policy_requirement": {
+            "value": 2000000,
+            "unit": "INR",
+            "raw": "INR 20,00,000",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": 500000.0,
+          "status": "MATCH",
+          "weight": 10.0,
+          "score": 10.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "max_tenure_months": {
+          "policy_requirement": {
+            "value": 60,
+            "raw": "60 months",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": 60.0,
+          "status": "MATCH",
+          "weight": 10.0,
+          "score": 10.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        "existing_emi_burden": {
+          "policy_requirement": {
+            "raw": "Total fixed obligations should not exceed 50% of monthly net income",
+            "label": "Existing EMI burden",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": null,
+          "status": "UNAVAILABLE",
+          "weight": 10.0,
+          "score": 0.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        }
+      },
+      "failed_requirements": [
+        {
+          "parameter": "required_documents",
+          "policy_requirement": [
+            "PAN card",
+            "Aadhaar or other accepted identity proof",
+            "Latest 3 salary slips",
+            "Latest 6 months bank statement showing salary credits",
+            "Latest income-tax return or Form 16 when requested"
+          ],
+          "candidate_value": [
+            "AADHAAR",
+            "PAN",
+            "PAYSLIP",
+            "FORM16",
+            "BANK_STATEMENT"
+          ],
+          "status": "FAIL",
+          "weight": 10.0,
+          "score": 0.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "unavailable_requirements": [
+        {
+          "parameter": "min_credit_score",
+          "policy_requirement": {
+            "value": 700,
+            "manual_review_below": null,
+            "raw": "700",
+            "label": "Minimum credit score",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": null,
+          "status": "UNAVAILABLE",
+          "weight": 10.0,
+          "score": 0.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        },
+        {
+          "parameter": "existing_emi_burden",
+          "policy_requirement": {
+            "raw": "Total fixed obligations should not exceed 50% of monthly net income",
+            "label": "Existing EMI burden",
+            "source": {
+              "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+              "page": 1
+            }
+          },
+          "candidate_value": null,
+          "status": "UNAVAILABLE",
+          "weight": 10.0,
+          "score": 0.0,
+          "source": {
+            "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "missing_documents": [
+        "Latest 3 salary slips"
+      ],
+      "policy_status": "NOT_ELIGIBLE",
+      "policy_sources": [
+        {
+          "document": "policies\\HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      ],
+      "rag_status": "COMPLETED"
+    }
   }
 }
