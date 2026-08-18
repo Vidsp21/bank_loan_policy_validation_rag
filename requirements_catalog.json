@@ -1,0 +1,651 @@
+{
+  "HDFC BANK|BUSINESS_LOAN": {
+    "bank": "HDFC BANK",
+    "loan_type": "BUSINESS_LOAN",
+    "policy_code": "SYN-HDFC-BL-2026",
+    "policy_year": "2026",
+    "source_document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+    "parameters": {
+      "min_age": {
+        "value": 23,
+        "unit": "years",
+        "raw": "23 years",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_business_turnover": {
+        "value": 2500000,
+        "period": "annual",
+        "unit": "INR",
+        "raw": "INR 25,00,000",
+        "label": "Minimum annual business turnover",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_net_profit": {
+        "value": 300000,
+        "period": "annual",
+        "unit": "INR",
+        "raw": "INR 3,00,000",
+        "label": "Minimum annual net profit",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_credit_score": {
+        "value": 700,
+        "manual_review_below": null,
+        "raw": "700 for primary applicant / proprietor",
+        "label": "Minimum credit score",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_age_at_maturity": {
+        "value": 65,
+        "unit": "years",
+        "raw": "65 years",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_loan_amount": {
+        "value": 5000000,
+        "unit": "INR",
+        "raw": "INR 50,00,000",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_tenure_months": {
+        "value": 84,
+        "raw": "84 months",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "loan_specific": {},
+    "required_documents": [
+      {
+        "document": "PAN card",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Aadhaar or accepted identity/address proof",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Business registration proof",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "GST registration / GST returns where applicable",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest 2 years income-tax returns",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest 12 months business bank statements",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest 2 years audited or certified financial statements where applicable",
+        "source": {
+          "document": "HDFC_Business_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    ],
+    "mandatory_failure_hints": []
+  },
+  "HDFC BANK|EDUCATION_LOAN": {
+    "bank": "HDFC BANK",
+    "loan_type": "EDUCATION_LOAN",
+    "policy_code": "SYN-HDFC-EL-2026",
+    "policy_year": "2026",
+    "source_document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+    "parameters": {
+      "eligible_age_range": {
+        "min": 17,
+        "max": 35,
+        "unit": "years",
+        "raw": "17 to 35 years at application",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_credit_score": {
+        "value": 650,
+        "manual_review_below": null,
+        "raw": "650",
+        "label": "Minimum co-applicant credit score",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_loan_amount_domestic": {
+        "value": 3000000,
+        "unit": "INR",
+        "raw": "INR 30,00,000",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_loan_amount_overseas": {
+        "value": 5000000,
+        "unit": "INR",
+        "raw": "INR 50,00,000",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_tenure_months": {
+        "value": 120,
+        "raw": "Maximum 120 months excluding permitted study/moratorium period",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "loan_specific": {
+      "minimum_qualifying_academic_record": {
+        "raw": "Successful completion of the preceding qualification with no unresolved academic arrears at the time of sanction",
+        "label": "Minimum qualifying academic record",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "recognized_institution": {
+        "raw": "Course must be offered by a recognized/accredited institution or accepted program",
+        "label": "Recognized institution",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "co_applicant_requirement": {
+        "raw": "Parent/guardian co-applicant required for standard undergraduate applications",
+        "label": "Co-applicant requirement",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "required_documents": [
+      {
+        "document": "Student PAN or accepted identity document",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Student Aadhaar or accepted identity/address proof",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Admission/offer letter",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Academic mark sheets and certificates",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Fee structure from institution",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Co-applicant PAN and Aadhaar",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Co-applicant income proof",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Recent bank statements for co-applicant",
+        "source": {
+          "document": "HDFC_Education_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    ],
+    "mandatory_failure_hints": [
+      "Missing admission letter is a mandatory failure for an education-loan application."
+    ]
+  },
+  "HDFC BANK|GOLD_LOAN": {
+    "bank": "HDFC BANK",
+    "loan_type": "GOLD_LOAN",
+    "policy_code": "SYN-HDFC-GL-2026",
+    "policy_year": "2026",
+    "source_document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+    "parameters": {
+      "min_age": {
+        "value": 21,
+        "unit": "years",
+        "raw": "21 years",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_age_at_maturity": {
+        "value": 70,
+        "unit": "years",
+        "raw": "70 years",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_loan_amount": {
+        "value": 25000,
+        "unit": "INR",
+        "raw": "INR 25,000",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_loan_amount": {
+        "value": 2500000,
+        "unit": "INR",
+        "raw": "INR 25,00,000 per applicant",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_credit_score": {
+        "value": 650,
+        "manual_review_below": 650,
+        "raw": "650; applicants below 650 require Manual Review",
+        "label": "Minimum credit score",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_tenure_months": {
+        "value": 24,
+        "raw": "24 months",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_ltv_percent": {
+        "value": 75.0,
+        "raw": "Maximum 75% of eligible gold value",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "loan_specific": {
+      "gold_purity": {
+        "raw": "Eligible jewellery generally 18K to 22K; final valuation is branch-controlled",
+        "label": "Gold purity",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "required_documents": [
+      {
+        "document": "PAN card",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Aadhaar or accepted identity proof",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Address proof when not covered by Aadhaar",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Gold ownership declaration / pledge documentation",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Bank account details for disbursement",
+        "source": {
+          "document": "HDFC_Gold_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    ],
+    "mandatory_failure_hints": []
+  },
+  "HDFC BANK|HOME_LOAN": {
+    "bank": "HDFC BANK",
+    "loan_type": "HOME_LOAN",
+    "policy_code": "SYN-HDFC-HL-2026",
+    "policy_year": "2026",
+    "source_document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+    "parameters": {
+      "min_age": {
+        "value": 21,
+        "unit": "years",
+        "raw": "21 years",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_age_at_maturity": {
+        "value": 65,
+        "unit": "years",
+        "raw": "65 years",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_income": {
+        "value": 700000,
+        "period": "annual",
+        "unit": "INR",
+        "raw": "INR 7,00,000 for salaried applicants",
+        "label": "Minimum annual income",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_credit_score": {
+        "value": 700,
+        "manual_review_below": null,
+        "raw": "700",
+        "label": "Minimum credit score",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_employment_duration": {
+        "total_years": 3,
+        "current_employer_years": 1,
+        "raw": "3 years total experience and at least 1 year with current employer",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_loan_amount": {
+        "value": 10000000,
+        "unit": "INR",
+        "raw": "INR 1,00,00,000",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_tenure_months": {
+        "value": 240,
+        "raw": "240 months",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_ltv_percent": {
+        "value": 80.0,
+        "raw": "Maximum 80% of property value for standard residential property",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "loan_specific": {},
+    "required_documents": [
+      {
+        "document": "PAN card",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Aadhaar or accepted identity/address proof",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest 3 salary slips",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest 6 months bank statement",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest Form 16 / income-tax return",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Property title and approved property documents",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Employment proof",
+        "source": {
+          "document": "HDFC_Home_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    ],
+    "mandatory_failure_hints": []
+  },
+  "HDFC BANK|PERSONAL_LOAN": {
+    "bank": "HDFC BANK",
+    "loan_type": "PERSONAL_LOAN",
+    "policy_code": "SYN-HDFC-PL-2026",
+    "policy_year": "2026",
+    "source_document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+    "parameters": {
+      "min_age": {
+        "value": 21,
+        "unit": "years",
+        "raw": "21 years",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_age_at_maturity": {
+        "value": 60,
+        "unit": "years",
+        "raw": "60 years",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_income": {
+        "value": 50000,
+        "period": "monthly",
+        "unit": "INR",
+        "raw": "INR 50,000",
+        "label": "Minimum monthly net income",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_credit_score": {
+        "value": 700,
+        "manual_review_below": null,
+        "raw": "700",
+        "label": "Minimum credit score",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "min_employment_duration": {
+        "total_years": 2,
+        "current_employer_years": null,
+        "raw": "2 years for salaried applicants",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_loan_amount": {
+        "value": 2000000,
+        "unit": "INR",
+        "raw": "INR 20,00,000",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      "max_tenure_months": {
+        "value": 60,
+        "raw": "60 months",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "loan_specific": {
+      "existing_emi_burden": {
+        "raw": "Total fixed obligations should not exceed 50% of monthly net income",
+        "label": "Existing EMI burden",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    },
+    "required_documents": [
+      {
+        "document": "PAN card",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Aadhaar or other accepted identity proof",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest 3 salary slips",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest 6 months bank statement showing salary credits",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      },
+      {
+        "document": "Latest income-tax return or Form 16 when requested",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        }
+      }
+    ],
+    "mandatory_failure_hints": [
+      "Any mandatory document missing from the application must result in Manual Review or Not Eligible depending on"
+    ]
+  }
+}
