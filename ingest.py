@@ -15,13 +15,13 @@ One-time (re-run whenever policies change) ingestion pipeline:
 Run: python ingest.py
 """
 import glob
-import json
 import os
 
 import chromadb
 from chromadb.utils import embedding_functions
 
 from config import settings
+from json_io import write_json_file
 from pdf_parser import load_policy_pdf
 from structured_extractor import build_structured_requirements
 
@@ -110,8 +110,7 @@ def main():
     if all_ids:
         collection.add(ids=all_ids, documents=all_docs, metadatas=all_meta)
 
-    with open(CATALOG_PATH, "w") as f:
-        json.dump(catalog, f, indent=2)
+    write_json_file(CATALOG_PATH, catalog)
 
     print(f"\nStored {len(all_ids)} clause embeddings in ChromaDB collection "
           f"'{settings.CHROMA_COLLECTION}' at {settings.CHROMA_PERSIST_DIR}")

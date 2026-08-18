@@ -8,7 +8,6 @@ RAG retrieval layer. Responsible ONLY for retrieving policy knowledge:
 
 No eligibility comparison happens here (see rules_engine.py).
 """
-import json
 import os
 from typing import Dict, List, Optional
 
@@ -16,6 +15,7 @@ import chromadb
 from chromadb.utils import embedding_functions
 
 from config import settings
+from json_io import load_json_file
 
 CATALOG_PATH = os.path.join(os.path.dirname(__file__), "requirements_catalog.json")
 
@@ -30,8 +30,7 @@ class PolicyRetriever:
             raise FileNotFoundError(
                 f"{CATALOG_PATH} not found. Run `python ingest.py` first."
             )
-        with open(CATALOG_PATH) as f:
-            self._catalog: Dict[str, Dict] = json.load(f)
+        self._catalog: Dict[str, Dict] = load_json_file(CATALOG_PATH)
 
         # Evidence retrieval (ChromaDB + embedding model) is best-effort: if the
         # embedding model can't be loaded (e.g. no network) or the collection

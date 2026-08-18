@@ -13,11 +13,13 @@ import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
+from application_loader import load_application
+from config import settings
+from input_normalizer import normalize_application
 from models import EvaluateRequest
-from mongo_repository import MongoRepository, ApplicationNotFoundError
+from mongo_repository import MongoRepository
 from policy_retriever import PolicyRetriever, PolicyNotFoundError
 from rules_engine import evaluate_application
-from utils import compute_employment_years
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("policy_rag")
@@ -34,9 +36,11 @@ def get_retriever() -> PolicyRetriever:
     return _retriever
 
 
-def build_error_result(application_id: str, bank_name, loan_type, message: str):
+def build_error_result(application_id: str, bank_name, loan_type, message: str,
+                       source: str, rag_status: str = "FAILED"):
     return {
         "application_id": application_id,
+        "source": source,
         "bank_name": bank_name,
         "loan_type": loan_type,
         "policy_compliance_score": 0,
@@ -51,7 +55,7 @@ def build_error_result(application_id: str, bank_name, loan_type, message: str):
         "manual_review_flags": [{"parameter": None, "reason": message}],
         "policy_sources": [],
         "tracked_candidate_fields": {},
-        "rag_status": "FAILED",
+        "rag_status": rag_status,
         "error": message,
     }
 
@@ -67,46 +71,44 @@ def evaluate(req: EvaluateRequest):
     repo = MongoRepository()
 
     try:
-        try:
-            application = repo.get_application(application_id)
-        except ApplicationNotFoundError as e:
-            raise HTTPException(status_code=404, detail=str(e))
+        application, source = load_application(application_id, repo, settings.LOCAL_JSON_PATH)
 
-        loan_application = application.get("loan_application") or {}
-        candidate = dict(application.get("candidate") or {})
-        documents = application.get("documents") or []
+        logger.info("Input source=%s application_id=%s", source, application_id)
+
+        normalized = normalize_application(application, requested_application_id=application_id)
+        loan_application = {
+            "bank_name": normalized.get("bank_name"),
+            "loan_type": normalized.get("loan_type"),
+            "loan_amount": normalized.get("loan_amount"),
+            "loan_tenure_months": normalized.get("loan_tenure_months"),
+        }
+        candidate = dict(normalized.get("candidate") or {})
+        documents = normalized.get("documents") or []
+
+        normalized_id = normalized.get("application_id") or application_id
 
         bank_name = loan_application.get("bank_name")
         loan_type = loan_application.get("loan_type")
 
         if not bank_name or not loan_type:
             result = build_error_result(
-                application_id,
+                normalized_id,
                 bank_name,
                 loan_type,
-                "loan_application.bank_name or loan_application.loan_type missing",
+                "INPUT_INCOMPLETE: loan provider bank_name or loan_type missing",
+                source,
+                rag_status="INPUT_INCOMPLETE",
             )
-            repo.save_policy_rag_result(application_id, result, application)
+            repo.save_policy_rag_result(normalized_id, result, application)
             return JSONResponse(status_code=200, content=result)
 
-        # Fill in derivable candidate facts (never guessed, only computed from
-        # existing fields) before evaluation.
-        if candidate.get("employment_duration_years") is None:
-            candidate["employment_duration_years"] = compute_employment_years(
-                candidate.get("joining_date")
-            )
-
-        for key in ["credit_score", "cibil_score", "existing_loans", "emi_obligations",
-                    "debt_to_income_ratio", "number_of_dependents", "credit_history"]:
-            if key in candidate and key not in application.get("candidate", {}):
-                application.setdefault("candidate", {})[key] = candidate[key]
 
         try:
             retriever = get_retriever()
             structured_requirements = retriever.get_structured_requirements(bank_name, loan_type)
         except (FileNotFoundError, PolicyNotFoundError) as e:
-            result = build_error_result(application_id, bank_name, loan_type, str(e))
-            repo.save_policy_rag_result(application_id, result, application)
+            result = build_error_result(normalized_id, bank_name, loan_type, str(e), source)
+            repo.save_policy_rag_result(normalized_id, result, application)
             return JSONResponse(status_code=200, content=result)
 
         evaluation = evaluate_application(structured_requirements, candidate, loan_application, documents)
@@ -125,7 +127,8 @@ def evaluate(req: EvaluateRequest):
                 dedup_sources.append(s)
 
         result = {
-            "application_id": application_id,
+            "application_id": normalized_id,
+            "source": source,
             "bank_name": bank_name,
             "loan_type": loan_type,
             **evaluation,
@@ -134,9 +137,13 @@ def evaluate(req: EvaluateRequest):
             "error": None,
         }
 
-        repo.save_policy_rag_result(application_id, result, application)
+        repo.save_policy_rag_result(normalized_id, result, application)
         return JSONResponse(status_code=200, content=result)
 
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=500, detail=f"Local fallback unavailable: {e}")
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except HTTPException:
         raise
     except Exception as e:
