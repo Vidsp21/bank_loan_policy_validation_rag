@@ -1,0 +1,144 @@
+{
+  "application_id": "APP-2026-0003",
+  "loan_application": {
+    "bank_name": "HDFC BANK",
+    "loan_type": "PERSONAL_LOAN",
+    "loan_amount": 500000,
+    "loan_tenure_months": 48
+  },
+  "candidate": {
+    "date_of_birth": "10/05/1998",
+    "age": 28,
+    "occupation": "Software Engineer",
+    "employer": "Infosys",
+    "designation": "Software Engineer",
+    "employment_type": "Full-Time",
+    "joining_date": "10/01/2022",
+    "monthly_income": 68000,
+    "annual_income": 816000,
+    "credit_score": 742,
+    "cibil_score": 742,
+    "existing_loans": 1,
+    "emi_obligations": 22000,
+    "debt_to_income_ratio": 32,
+    "number_of_dependents": 1,
+    "credit_history": "GOOD"
+  },
+  "documents": [
+    "AADHAAR",
+    "PAYSLIP",
+    "BANK_STATEMENT"
+  ],
+  "verification_result": {
+    "score": 100,
+    "status": "PASS",
+    "manual_review_required": false,
+    "risk_level": "LOW"
+  },
+  "policyRagResult": {
+    "application_id": "APP-2026-0003",
+    "bank_name": "HDFC BANK",
+    "loan_type": "PERSONAL_LOAN",
+    "policy_compliance_score": 100.0,
+    "parameters_checked": 7,
+    "parameters_matched": 7,
+    "parameters_failed": 0,
+    "parameters_unavailable": 0,
+    "parameters": {
+      "min_age": {
+        "required": ">= 21 years",
+        "candidate": 28,
+        "status": "MATCH",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        },
+        "weight": 10.0,
+        "weighted_score": 10.0
+      },
+      "max_age_at_maturity": {
+        "required": "<= 60 years",
+        "candidate": 28,
+        "status": "MATCH",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        },
+        "weight": 8.0,
+        "weighted_score": 8.0
+      },
+      "min_income": {
+        "required": ">= INR 50000 (monthly)",
+        "candidate": 68000,
+        "status": "MATCH",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        },
+        "weight": 18.0,
+        "weighted_score": 18.0
+      },
+      "min_credit_score": {
+        "required": ">= 700",
+        "candidate": 742,
+        "status": "MATCH",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        },
+        "weight": 15.0,
+        "weighted_score": 15.0
+      },
+      "min_employment_duration": {
+        "required": ">= 2 years",
+        "candidate": 4.6,
+        "status": "MATCH",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        },
+        "weight": 12.0,
+        "weighted_score": 12.0
+      },
+      "max_loan_amount": {
+        "required": "<= INR 2000000",
+        "candidate": 500000,
+        "status": "MATCH",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        },
+        "weight": 12.0,
+        "weighted_score": 12.0
+      },
+      "max_tenure_months": {
+        "required": "<= 60 months",
+        "candidate": 48,
+        "status": "MATCH",
+        "source": {
+          "document": "HDFC_Personal_Loan_Policy_Synthetic_2026.pdf",
+          "page": 1
+        },
+        "weight": 8.0,
+        "weighted_score": 8.0
+      }
+    },
+    "failed_requirements": [],
+    "missing_documents": [
+      "PAN card",
+      "Latest income-tax return or Form 16 when requested"
+    ],
+    "policy_status": "NOT_ELIGIBLE",
+    "manual_review_flags": [],
+    "tracked_candidate_fields": {
+      "cibil_score": 742,
+      "credit_history": "GOOD",
+      "credit_score": 742,
+      "debt_to_income_ratio": 32,
+      "emi_obligations": 22000,
+      "existing_loans": 1,
+      "number_of_dependents": 1
+    },
+    "rag_status": "COMPLETED"
+  }
+}

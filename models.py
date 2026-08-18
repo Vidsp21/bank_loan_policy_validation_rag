@@ -26,5 +26,6 @@ class PolicyRagResult(BaseModel):
     policy_status: str
     manual_review_flags: List[Dict[str, Any]] = []
     policy_sources: List[Dict[str, Any]] = []
+    tracked_candidate_fields: Dict[str, Any] = {}
     rag_status: str = "COMPLETED"
     error: Optional[str] = None

@@ -3,7 +3,7 @@ Policy Compliance RAG module - FastAPI service.
 
 Pipeline for POST /policy-rag/evaluate:
   application_id -> MongoDB -> policy retrieval (Chroma + structured catalog)
-  -> deterministic comparison (rules_engine) -> policyRagResult -> MongoDB -> JSON response
+  -> deterministic comparison (rules_engine) -> policyRagResult -> MongoDB + local JSON -> JSON response
 
 This module does NOT do OCR, verification/consistency checks (RAG-1's job),
 authentication, or final loan-decision logic.
@@ -34,6 +34,28 @@ def get_retriever() -> PolicyRetriever:
     return _retriever
 
 
+def build_error_result(application_id: str, bank_name, loan_type, message: str):
+    return {
+        "application_id": application_id,
+        "bank_name": bank_name,
+        "loan_type": loan_type,
+        "policy_compliance_score": 0,
+        "parameters_checked": 0,
+        "parameters_matched": 0,
+        "parameters_failed": 0,
+        "parameters_unavailable": 0,
+        "parameters": {},
+        "failed_requirements": [],
+        "missing_documents": [],
+        "policy_status": "MANUAL_REVIEW",
+        "manual_review_flags": [{"parameter": None, "reason": message}],
+        "policy_sources": [],
+        "tracked_candidate_fields": {},
+        "rag_status": "FAILED",
+        "error": message,
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -58,26 +80,13 @@ def evaluate(req: EvaluateRequest):
         loan_type = loan_application.get("loan_type")
 
         if not bank_name or not loan_type:
-            result = {
-                "application_id": application_id,
-                "bank_name": bank_name,
-                "loan_type": loan_type,
-                "policy_compliance_score": 0,
-                "parameters_checked": 0,
-                "parameters_matched": 0,
-                "parameters_failed": 0,
-                "parameters_unavailable": 0,
-                "parameters": {},
-                "failed_requirements": [],
-                "missing_documents": [],
-                "policy_status": "MANUAL_REVIEW",
-                "manual_review_flags": [{"parameter": None,
-                                          "reason": "bank_name or loan_type missing from application"}],
-                "policy_sources": [],
-                "rag_status": "FAILED",
-                "error": "loan_application.bank_name or loan_application.loan_type missing",
-            }
-            repo.save_policy_rag_result(application_id, result)
+            result = build_error_result(
+                application_id,
+                bank_name,
+                loan_type,
+                "loan_application.bank_name or loan_application.loan_type missing",
+            )
+            repo.save_policy_rag_result(application_id, result, application)
             return JSONResponse(status_code=200, content=result)
 
         # Fill in derivable candidate facts (never guessed, only computed from
@@ -87,29 +96,17 @@ def evaluate(req: EvaluateRequest):
                 candidate.get("joining_date")
             )
 
+        for key in ["credit_score", "cibil_score", "existing_loans", "emi_obligations",
+                    "debt_to_income_ratio", "number_of_dependents", "credit_history"]:
+            if key in candidate and key not in application.get("candidate", {}):
+                application.setdefault("candidate", {})[key] = candidate[key]
+
         try:
             retriever = get_retriever()
             structured_requirements = retriever.get_structured_requirements(bank_name, loan_type)
         except (FileNotFoundError, PolicyNotFoundError) as e:
-            result = {
-                "application_id": application_id,
-                "bank_name": bank_name,
-                "loan_type": loan_type,
-                "policy_compliance_score": 0,
-                "parameters_checked": 0,
-                "parameters_matched": 0,
-                "parameters_failed": 0,
-                "parameters_unavailable": 0,
-                "parameters": {},
-                "failed_requirements": [],
-                "missing_documents": [],
-                "policy_status": "MANUAL_REVIEW",
-                "manual_review_flags": [{"parameter": None, "reason": str(e)}],
-                "policy_sources": [],
-                "rag_status": "FAILED",
-                "error": str(e),
-            }
-            repo.save_policy_rag_result(application_id, result)
+            result = build_error_result(application_id, bank_name, loan_type, str(e))
+            repo.save_policy_rag_result(application_id, result, application)
             return JSONResponse(status_code=200, content=result)
 
         evaluation = evaluate_application(structured_requirements, candidate, loan_application, documents)
@@ -119,7 +116,6 @@ def evaluate(req: EvaluateRequest):
             query_text=f"{loan_type} eligibility requirements income age credit score tenure documents",
         )
         policy_sources = [{"document": e["document"], "page": e["page"]} for e in evidence]
-        # de-duplicate while preserving order
         seen = set()
         dedup_sources = []
         for s in policy_sources:
@@ -138,7 +134,7 @@ def evaluate(req: EvaluateRequest):
             "error": None,
         }
 
-        repo.save_policy_rag_result(application_id, result)
+        repo.save_policy_rag_result(application_id, result, application)
         return JSONResponse(status_code=200, content=result)
 
     except HTTPException:

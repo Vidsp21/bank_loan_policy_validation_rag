@@ -26,5 +26,8 @@ class Settings:
     # Retrieval
     TOP_K: int = int(os.getenv("TOP_K", "8"))
 
+    # Local persistence
+    LOCAL_JSON_PATH: str = os.getenv("LOCAL_JSON_PATH", os.path.join(os.path.dirname(__file__), "sample_mongo_document_clean.json"))
+
 
 settings = Settings()

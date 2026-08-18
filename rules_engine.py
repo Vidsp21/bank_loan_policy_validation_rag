@@ -14,6 +14,16 @@ STATUS_FAIL = "FAIL"
 STATUS_UNAVAILABLE = "UNAVAILABLE"
 STATUS_NOT_APPLICABLE = "NOT_APPLICABLE"
 
+TRACKED_CANDIDATE_FIELDS = {
+    "credit_score",
+    "cibil_score",
+    "existing_loans",
+    "emi_obligations",
+    "debt_to_income_ratio",
+    "number_of_dependents",
+    "credit_history",
+}
+
 # Default importance weights used in the final weighted score. Higher-weight
 # parameters contribute more to the overall compliance evaluation.
 PARAMETER_WEIGHTS = {
@@ -93,6 +103,8 @@ def evaluate_income(req: Dict, candidate: Dict) -> Optional[Dict]:
 
 def evaluate_credit_score(req: Dict, candidate: Dict) -> Optional[Dict]:
     score = candidate.get("credit_score")
+    if score is None:
+        score = candidate.get("cibil_score")
     required_val = req.get("value")
     if required_val is None:
         return None
@@ -284,6 +296,11 @@ def evaluate_application(structured_requirements: Dict, candidate: Dict,
         for k, v in results.items() if v.get("note") and "MANUAL_REVIEW" in v["note"]
     ]
 
+    tracked_candidate_fields = {}
+    for field in sorted(TRACKED_CANDIDATE_FIELDS):
+        if field in candidate:
+            tracked_candidate_fields[field] = candidate[field]
+
     if mandatory_override:
         policy_status = "NOT_ELIGIBLE"
     elif failed_requirements:
@@ -304,4 +321,5 @@ def evaluate_application(structured_requirements: Dict, candidate: Dict,
         "missing_documents": missing_documents,
         "policy_status": policy_status,
         "manual_review_flags": manual_review_flags,
+        "tracked_candidate_fields": tracked_candidate_fields,
     }

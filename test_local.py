@@ -19,7 +19,7 @@ from policy_retriever import PolicyRetriever
 from rules_engine import evaluate_application
 from utils import compute_employment_years
 
-SAMPLE_PATH = os.path.join(os.path.dirname(__file__), "sample_mongo_document.json")
+SAMPLE_PATH = os.path.join(os.path.dirname(__file__), "sample_mongo_document_clean.json")
 
 
 def make_repo_with_sample(application: dict) -> MongoRepository:
@@ -53,7 +53,7 @@ def run_case(label: str, application: dict):
         **evaluation,
         "rag_status": "COMPLETED",
     }
-    repo.save_policy_rag_result(application["application_id"], result)
+    repo.save_policy_rag_result(application["application_id"], result, application)
 
     saved = repo.get_application(application["application_id"])
     assert "policyRagResult" in saved
