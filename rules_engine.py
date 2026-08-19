@@ -7,6 +7,7 @@ requirements.
 """
 from __future__ import annotations
 
+import re
 from typing import Dict, Any, List, Optional
 
 STATUS_MATCH = "MATCH"
@@ -213,28 +214,101 @@ DOCUMENT_SYNONYMS = {
 }
 
 
-def evaluate_documents(required_documents: List[Dict], candidate_documents: List[str]) -> Dict:
+_QUANTITY_RE = re.compile(
+    r"(\d+)\s+(?:salary\s+slips?|pay\s*slips?|slips?|copies|sets|statements?)", re.I
+)
+_PERIOD_MONTHS_RE = re.compile(r"(\d+)\s*-?\s*months?\b", re.I)
+
+
+def _parse_document_requirement(label: str) -> "tuple[Optional[int], Optional[int]]":
+    """
+    Best-effort extraction of a document quantity (e.g. '3 salary slips')
+    and/or a period-in-months (e.g. '6 months bank statement') from a
+    policy's free-text required-document clause. Returns (None, None) when
+    the clause names a document type without a quantity/period constraint;
+    callers must not guess a default in that case.
+    """
+    quantity = None
+    period_months = None
+    q_match = _QUANTITY_RE.search(label)
+    if q_match:
+        quantity = int(q_match.group(1))
+    p_match = _PERIOD_MONTHS_RE.search(label)
+    if p_match:
+        period_months = int(p_match.group(1))
+    return quantity, period_months
+
+
+def evaluate_documents(required_documents: List[Dict], candidate_documents: List[str],
+                        document_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict:
+    """
+    For each policy-required document: checks type presence, and, when the
+    policy clause specifies a quantity or period (e.g. "3 salary slips",
+    "6 months bank statement"), checks that too against document_meta.
+    document_meta maps a canonical document code (e.g. "PAYSLIP") to
+    {"count": int, "period_months": int} when the application data supplied
+    it. If the policy requires a quantity/period but the application data
+    doesn't carry it, that requirement is UNAVAILABLE (never assumed MATCH).
+    """
+    document_meta = document_meta or {}
     have_codes = [d.upper() for d in (candidate_documents or [])]
     missing = []
     matched = []
+    unavailable = []
     for rd in required_documents:
         label = rd["document"]
         label_lower = label.lower()
-        found = False
+        found_code = None
         for code in have_codes:
             phrases = DOCUMENT_SYNONYMS.get(code, [code.lower().replace("_", " ")])
             if any(p in label_lower for p in phrases):
-                found = True
+                found_code = code
                 break
-        if found:
-            matched.append({"document": label, "source": rd["source"]})
+
+        if found_code is None:
+            missing.append({"document": label, "source": rd["source"], "reason": "document type not provided"})
+            continue
+
+        required_qty, required_period = _parse_document_requirement(label)
+        meta = document_meta.get(found_code, {})
+        reasons = []
+        status = STATUS_MATCH
+
+        if required_qty is not None:
+            provided_qty = meta.get("count")
+            if provided_qty is None:
+                status = STATUS_UNAVAILABLE
+                reasons.append(f"requires {required_qty}; quantity not provided in application data")
+            elif provided_qty < required_qty:
+                status = STATUS_FAIL
+                reasons.append(f"requires {required_qty}, provided {provided_qty}")
+
+        if required_period is not None and status != STATUS_FAIL:
+            provided_period = meta.get("period_months")
+            if provided_period is None:
+                status = STATUS_UNAVAILABLE
+                reasons.append(f"requires {required_period}-month period; period not provided in application data")
+            elif provided_period < required_period:
+                status = STATUS_FAIL
+                reasons.append(f"requires {required_period}-month period, provided {provided_period}")
+
+        entry = {"document": label, "source": rd["source"]}
+        if reasons:
+            entry["reason"] = "; ".join(reasons)
+
+        if status == STATUS_MATCH:
+            matched.append(entry)
+        elif status == STATUS_FAIL:
+            missing.append(entry)
         else:
-            missing.append({"document": label, "source": rd["source"]})
-    return {"matched": matched, "missing": missing}
+            unavailable.append(entry)
+
+    return {"matched": matched, "missing": missing, "unavailable": unavailable}
 
 
 def evaluate_application(structured_requirements: Dict, candidate: Dict,
-                          loan_application: Dict, documents: List[str]) -> Dict:
+                          loan_application: Dict, documents: List[str],
+                          document_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict:
     """
     Returns the parameter-by-parameter evaluation, a weighted score, and
     eligibility status per the scoring rules:
@@ -272,9 +346,13 @@ def evaluate_application(structured_requirements: Dict, candidate: Dict,
             outcome["weighted_score"] = float(weight if outcome["status"] == STATUS_MATCH else 0.0)
             results[key] = outcome
 
-    # Documents
-    doc_eval = evaluate_documents(structured_requirements.get("required_documents", []), documents)
+    # Documents (type presence, plus quantity/period when the policy clause specifies one)
+    doc_eval = evaluate_documents(structured_requirements.get("required_documents", []), documents, document_meta)
     missing_documents = [m["document"] for m in doc_eval["missing"]]
+    document_manual_review_flags = [
+        {"parameter": "required_documents", "reason": f"{u['document']}: {u.get('reason', 'quantity/period not verifiable')}"}
+        for u in doc_eval.get("unavailable", [])
+    ]
 
     # Score: weighted sum across applicable parameters (MATCH or FAIL only)
     applicable = {k: v for k, v in results.items() if v["status"] in (STATUS_MATCH, STATUS_FAIL)}
@@ -294,7 +372,7 @@ def evaluate_application(structured_requirements: Dict, candidate: Dict,
     manual_review_flags = [
         {"parameter": k, "reason": v["note"]}
         for k, v in results.items() if v.get("note") and "MANUAL_REVIEW" in v["note"]
-    ]
+    ] + document_manual_review_flags
 
     tracked_candidate_fields = {}
     for field in sorted(TRACKED_CANDIDATE_FIELDS):

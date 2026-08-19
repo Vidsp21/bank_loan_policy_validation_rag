@@ -74,10 +74,19 @@ def _normalize_date(value: Any) -> Optional[str]:
     return txt
 
 
-def _normalize_documents(raw_docs: Any) -> List[str]:
+def _normalize_documents(raw_docs: Any) -> tuple[List[str], Dict[str, Dict[str, Any]]]:
+    """
+    Returns (canonical document codes, per-code metadata).
+    Metadata is only populated when the source item is an object carrying
+    explicit quantity/period facts (e.g. Document AI output); a plain list
+    of code strings (the current C2/legacy shape) yields an empty metadata
+    dict, which downstream evaluation treats as UNAVAILABLE rather than 0
+    or an assumed pass, per policy #5/#13.
+    """
     if raw_docs is None:
-        return []
+        return [], {}
     docs: List[str] = []
+    meta: Dict[str, Dict[str, Any]] = {}
     if isinstance(raw_docs, list):
         raw_list = raw_docs
     else:
@@ -98,6 +107,7 @@ def _normalize_documents(raw_docs: Any) -> List[str]:
 
     seen = set()
     for item in raw_list:
+        item_meta: Dict[str, Any] = {}
         if isinstance(item, dict):
             label = _as_text(
                 item.get("document_type")
@@ -105,6 +115,19 @@ def _normalize_documents(raw_docs: Any) -> List[str]:
                 or item.get("type")
                 or item.get("document")
             )
+            count = _as_number(
+                item.get("count") or item.get("quantity") or item.get("number")
+                or item.get("num_copies") or item.get("copies"),
+                integer=True,
+            )
+            period_months = _as_number(
+                item.get("period_months") or item.get("periodMonths") or item.get("months"),
+                integer=True,
+            )
+            if count is not None:
+                item_meta["count"] = count
+            if period_months is not None:
+                item_meta["period_months"] = period_months
         else:
             label = _as_text(item)
         if not label:
@@ -114,7 +137,9 @@ def _normalize_documents(raw_docs: Any) -> List[str]:
         if canon not in seen:
             seen.add(canon)
             docs.append(canon)
-    return docs
+        if item_meta:
+            meta.setdefault(canon, {}).update(item_meta)
+    return docs, meta
 
 
 def _pick(raw: Dict[str, Any], paths: List[List[str]], aliases: List[str]) -> Any:
@@ -213,6 +238,7 @@ def normalize_application(raw: Dict[str, Any], requested_application_id: Optiona
         "cibil_score": _as_number(_pick(raw, [["candidate", "cibil_score"], ["candidate", "cibilScore"]], ["cibil_score", "cibilScore"]), integer=True),
         "existing_loans": _as_number(_pick(raw, [["candidate", "existing_loans"], ["candidate", "existingLoans"]], ["existing_loans", "existingLoans"]), integer=True),
         "emi_obligations": _as_number(_pick(raw, [["candidate", "emi_obligations"], ["candidate", "emiObligations"]], ["emi_obligations", "emiObligations"]), integer=True),
+        "existing_emi_burden": _as_number(_pick(raw, [["candidate", "existing_emi_burden"], ["candidate", "existingEmiBurden"]], ["existing_emi_burden", "existingEmiBurden"])),
         "debt_to_income_ratio": _as_number(_pick(raw, [["candidate", "debt_to_income_ratio"], ["candidate", "debtToIncomeRatio"]], ["debt_to_income_ratio", "debtToIncomeRatio"])),
         "number_of_dependents": _as_number(_pick(raw, [["candidate", "number_of_dependents"], ["candidate", "numberOfDependents"]], ["number_of_dependents", "numberOfDependents"]), integer=True),
         "credit_history": _as_text(_pick(raw, [["candidate", "credit_history"], ["candidate", "creditHistory"]], ["credit_history", "creditHistory"])),
@@ -222,7 +248,7 @@ def normalize_application(raw: Dict[str, Any], requested_application_id: Optiona
     if employment_years is not None:
         candidate["employment_duration_years"] = employment_years
 
-    documents = _normalize_documents(_pick(raw, [
+    documents, document_meta = _normalize_documents(_pick(raw, [
         ["documents"],
         ["application", "documents"],
         ["digitalProfile", "documents"],
@@ -243,5 +269,6 @@ def normalize_application(raw: Dict[str, Any], requested_application_id: Optiona
         "loan_tenure_months": loan_tenure_months,
         "candidate": candidate,
         "documents": documents,
+        "document_meta": document_meta,
         "verification_result": verification_result,
     }

@@ -1,9 +1,22 @@
 from typing import List, Dict, Optional, Any
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class EvaluateRequest(BaseModel):
-    application_id: str
+    """
+    Accepts BOTH supported shapes on POST /policy-rag/evaluate:
+      1) Legacy:  {"application_id": "..."}
+      2) C2:      {"schemaVersion": "1.0", "application": {...full inline data...}}
+    `application_id` is optional at the model level because the C2 shape
+    carries its id inside `application`; input_normalizer resolves it.
+    `extra="allow"` lets any other C2 envelope fields pass through untouched
+    so main.py can inspect the raw payload for inline application data.
+    """
+    model_config = ConfigDict(extra="allow")
+
+    application_id: Optional[str] = None
+    schemaVersion: Optional[str] = None
+    application: Optional[Dict[str, Any]] = None
 
 
 class PolicySource(BaseModel):

@@ -1,0 +1,504 @@
+diff --git a/input_normalizer.py b/input_normalizer.py
+index 3f51624..bfceb7a 100644
+--- a/input_normalizer.py
++++ b/input_normalizer.py
+@@ -74,10 +74,19 @@ def _normalize_date(value: Any) -> Optional[str]:
+     return txt
+ 
+ 
+-def _normalize_documents(raw_docs: Any) -> List[str]:
++def _normalize_documents(raw_docs: Any) -> tuple[List[str], Dict[str, Dict[str, Any]]]:
++    """
++    Returns (canonical document codes, per-code metadata).
++    Metadata is only populated when the source item is an object carrying
++    explicit quantity/period facts (e.g. Document AI output); a plain list
++    of code strings (the current C2/legacy shape) yields an empty metadata
++    dict, which downstream evaluation treats as UNAVAILABLE rather than 0
++    or an assumed pass, per policy #5/#13.
++    """
+     if raw_docs is None:
+-        return []
++        return [], {}
+     docs: List[str] = []
++    meta: Dict[str, Dict[str, Any]] = {}
+     if isinstance(raw_docs, list):
+         raw_list = raw_docs
+     else:
+@@ -98,6 +107,7 @@ def _normalize_documents(raw_docs: Any) -> List[str]:
+ 
+     seen = set()
+     for item in raw_list:
++        item_meta: Dict[str, Any] = {}
+         if isinstance(item, dict):
+             label = _as_text(
+                 item.get("document_type")
+@@ -105,6 +115,19 @@ def _normalize_documents(raw_docs: Any) -> List[str]:
+                 or item.get("type")
+                 or item.get("document")
+             )
++            count = _as_number(
++                item.get("count") or item.get("quantity") or item.get("number")
++                or item.get("num_copies") or item.get("copies"),
++                integer=True,
++            )
++            period_months = _as_number(
++                item.get("period_months") or item.get("periodMonths") or item.get("months"),
++                integer=True,
++            )
++            if count is not None:
++                item_meta["count"] = count
++            if period_months is not None:
++                item_meta["period_months"] = period_months
+         else:
+             label = _as_text(item)
+         if not label:
+@@ -114,7 +137,9 @@ def _normalize_documents(raw_docs: Any) -> List[str]:
+         if canon not in seen:
+             seen.add(canon)
+             docs.append(canon)
+-    return docs
++        if item_meta:
++            meta.setdefault(canon, {}).update(item_meta)
++    return docs, meta
+ 
+ 
+ def _pick(raw: Dict[str, Any], paths: List[List[str]], aliases: List[str]) -> Any:
+@@ -213,6 +238,7 @@ def normalize_application(raw: Dict[str, Any], requested_application_id: Optiona
+         "cibil_score": _as_number(_pick(raw, [["candidate", "cibil_score"], ["candidate", "cibilScore"]], ["cibil_score", "cibilScore"]), integer=True),
+         "existing_loans": _as_number(_pick(raw, [["candidate", "existing_loans"], ["candidate", "existingLoans"]], ["existing_loans", "existingLoans"]), integer=True),
+         "emi_obligations": _as_number(_pick(raw, [["candidate", "emi_obligations"], ["candidate", "emiObligations"]], ["emi_obligations", "emiObligations"]), integer=True),
++        "existing_emi_burden": _as_number(_pick(raw, [["candidate", "existing_emi_burden"], ["candidate", "existingEmiBurden"]], ["existing_emi_burden", "existingEmiBurden"])),
+         "debt_to_income_ratio": _as_number(_pick(raw, [["candidate", "debt_to_income_ratio"], ["candidate", "debtToIncomeRatio"]], ["debt_to_income_ratio", "debtToIncomeRatio"])),
+         "number_of_dependents": _as_number(_pick(raw, [["candidate", "number_of_dependents"], ["candidate", "numberOfDependents"]], ["number_of_dependents", "numberOfDependents"]), integer=True),
+         "credit_history": _as_text(_pick(raw, [["candidate", "credit_history"], ["candidate", "creditHistory"]], ["credit_history", "creditHistory"])),
+@@ -222,7 +248,7 @@ def normalize_application(raw: Dict[str, Any], requested_application_id: Optiona
+     if employment_years is not None:
+         candidate["employment_duration_years"] = employment_years
+ 
+-    documents = _normalize_documents(_pick(raw, [
++    documents, document_meta = _normalize_documents(_pick(raw, [
+         ["documents"],
+         ["application", "documents"],
+         ["digitalProfile", "documents"],
+@@ -243,5 +269,6 @@ def normalize_application(raw: Dict[str, Any], requested_application_id: Optiona
+         "loan_tenure_months": loan_tenure_months,
+         "candidate": candidate,
+         "documents": documents,
++        "document_meta": document_meta,
+         "verification_result": verification_result,
+     }
+diff --git a/main.py b/main.py
+index a7950d6..1727bab 100644
+--- a/main.py
++++ b/main.py
+@@ -2,21 +2,25 @@
+ Policy Compliance RAG module - FastAPI service.
+ 
+ Pipeline for POST /policy-rag/evaluate:
+-  application_id -> MongoDB -> policy retrieval (Chroma + structured catalog)
++  input (application_id, or a full C2 inline application payload)
++  -> MongoDB / local JSON (id-based) or the request body itself (C2 inline)
++  -> policy retrieval (Chroma + structured catalog)
+   -> deterministic comparison (rules_engine) -> policyRagResult -> MongoDB + local JSON -> JSON response
+ 
+ This module does NOT do OCR, verification/consistency checks (RAG-1's job),
+-authentication, or final loan-decision logic.
++authentication, or final loan-decision logic. It also does NOT call or
++depend on Risk Detection (downstream of this service).
+ """
+ import logging
++from datetime import datetime, timezone
++from typing import Any, Dict, Optional
+ 
+-from fastapi import FastAPI, HTTPException
++from fastapi import FastAPI, Request
+ from fastapi.responses import JSONResponse
+ 
+ from application_loader import load_application
+ from config import settings
+ from input_normalizer import normalize_application
+-from models import EvaluateRequest
+ from mongo_repository import MongoRepository
+ from policy_retriever import PolicyRetriever, PolicyNotFoundError
+ from rules_engine import evaluate_application
+@@ -26,6 +30,10 @@ logger = logging.getLogger("policy_rag")
+ 
+ app = FastAPI(title="Policy Compliance RAG", version="1.0.0")
+ 
++ENGINE_VERSION = "1.0.0"
++SCHEMA_VERSION = "1.0"
++ALLOWED_RAG_STATUSES = {"COMPLETED", "PARTIAL", "INPUT_INCOMPLETE", "POLICY_NOT_FOUND", "FAILED"}
++
+ _retriever: PolicyRetriever = None  # lazy-loaded singleton
+ 
+ 
+@@ -36,14 +44,43 @@ def get_retriever() -> PolicyRetriever:
+     return _retriever
+ 
+ 
+-def build_error_result(application_id: str, bank_name, loan_type, message: str,
+-                       source: str, rag_status: str = "FAILED"):
++def _now_iso() -> str:
++    return datetime.now(timezone.utc).isoformat()
++
++
++def _metadata() -> Dict[str, str]:
++    return {"engineVersion": ENGINE_VERSION, "evaluatedAt": _now_iso()}
++
++
++def _has_inline_application_data(payload: Dict[str, Any]) -> bool:
++    """
++    True when the request body itself carries the application data (the C2
++    shape: {"schemaVersion": "...", "application": {"loanApplication": {...},
++    "candidate": {...}, ...}}), as opposed to a bare {"application_id": "..."}
++    reference that must be resolved via MongoDB/local JSON.
++    """
++    app_node = payload.get("application")
++    if not isinstance(app_node, dict):
++        return False
++    return any(
++        key in app_node
++        for key in ("loanApplication", "loan_application", "candidate", "documents")
++    )
++
++
++def build_error_result(application_id: Optional[str], bank_name, loan_type, message: str,
++                       source: Optional[str], rag_status: str = "FAILED",
++                       policy_status: str = "MANUAL_REVIEW"):
++    assert rag_status in ALLOWED_RAG_STATUSES
+     return {
++        "schemaVersion": SCHEMA_VERSION,
+         "application_id": application_id,
+         "source": source,
+         "bank_name": bank_name,
+         "loan_type": loan_type,
+         "policy_compliance_score": 0,
++        "score_scale": 100,
++        "score_type": "COMPLIANCE",
+         "parameters_checked": 0,
+         "parameters_matched": 0,
+         "parameters_failed": 0,
+@@ -51,12 +88,13 @@ def build_error_result(application_id: str, bank_name, loan_type, message: str,
+         "parameters": {},
+         "failed_requirements": [],
+         "missing_documents": [],
+-        "policy_status": "MANUAL_REVIEW",
+-        "manual_review_flags": [{"parameter": None, "reason": message}],
++        "policy_status": policy_status,
++        "manual_review_flags": [{"parameter": None, "reason": message}] if policy_status == "MANUAL_REVIEW" else [],
+         "policy_sources": [],
+         "tracked_candidate_fields": {},
+         "rag_status": rag_status,
+         "error": message,
++        "metadata": _metadata(),
+     }
+ 
+ 
+@@ -66,12 +104,54 @@ def health():
+ 
+ 
+ @app.post("/policy-rag/evaluate")
+-def evaluate(req: EvaluateRequest):
+-    application_id = req.application_id
++async def evaluate(request: Request):
++    # Parse the body ourselves (rather than a strict pydantic model) so both
++    # the legacy {"application_id": "..."} shape and the full C2 envelope are
++    # accepted, and so a genuinely malformed/empty body degrades to a
++    # structured FAILED response instead of a bare 4xx.
++    try:
++        raw_body: Any = await request.json()
++    except Exception as e:
++        result = build_error_result(None, None, None,
++                                    f"malformed request body: could not parse JSON ({e})",
++                                    source=None, rag_status="FAILED")
++        return JSONResponse(status_code=200, content=result)
++
++    if not isinstance(raw_body, dict):
++        result = build_error_result(None, None, None,
++                                    "malformed request body: expected a JSON object",
++                                    source=None, rag_status="FAILED")
++        return JSONResponse(status_code=200, content=result)
++
++    application_id = raw_body.get("application_id") or raw_body.get("applicationId")
++    inline_data = _has_inline_application_data(raw_body)
++
++    if not application_id and not inline_data:
++        result = build_error_result(None, None, None,
++                                    "malformed request: no application_id and no inline application data provided",
++                                    source=None, rag_status="FAILED")
++        return JSONResponse(status_code=200, content=result)
++
+     repo = MongoRepository()
++    application: Optional[Dict[str, Any]] = None
++    source: Optional[str] = None
+ 
+     try:
+-        application, source = load_application(application_id, repo, settings.LOCAL_JSON_PATH)
++        try:
++            if inline_data:
++                # C2 sent the assembled application data directly; no DB read
++                # needed for input (MongoDB/local JSON remain the persistence
++                # sinks for the result, per requirement #2).
++                application = raw_body
++                source = "request"
++            else:
++                application, source = load_application(application_id, repo, settings.LOCAL_JSON_PATH)
++        except Exception as e:
++            logger.warning("Unable to load application_id=%s: %s", application_id, e)
++            result = build_error_result(application_id, None, None,
++                                        f"unable to load application data: {e}",
++                                        source=None, rag_status="FAILED")
++            return JSONResponse(status_code=200, content=result)
+ 
+         logger.info("Input source=%s application_id=%s", source, application_id)
+ 
+@@ -84,6 +164,7 @@ def evaluate(req: EvaluateRequest):
+         }
+         candidate = dict(normalized.get("candidate") or {})
+         documents = normalized.get("documents") or []
++        document_meta = normalized.get("document_meta") or {}
+ 
+         normalized_id = normalized.get("application_id") or application_id
+ 
+@@ -102,17 +183,19 @@ def evaluate(req: EvaluateRequest):
+             repo.save_policy_rag_result(normalized_id, result, application)
+             return JSONResponse(status_code=200, content=result)
+ 
+-
+         try:
+             retriever = get_retriever()
+             structured_requirements = retriever.get_structured_requirements(bank_name, loan_type)
+         except (FileNotFoundError, PolicyNotFoundError) as e:
+-            result = build_error_result(normalized_id, bank_name, loan_type, str(e), source)
++            result = build_error_result(normalized_id, bank_name, loan_type, str(e), source,
++                                        rag_status="POLICY_NOT_FOUND")
+             repo.save_policy_rag_result(normalized_id, result, application)
+             return JSONResponse(status_code=200, content=result)
+ 
+-        evaluation = evaluate_application(structured_requirements, candidate, loan_application, documents)
++        evaluation = evaluate_application(structured_requirements, candidate, loan_application,
++                                          documents, document_meta)
+ 
++        evidence_degraded = retriever._collection is None
+         evidence = retriever.get_evidence_clauses(
+             bank_name, loan_type,
+             query_text=f"{loan_type} eligibility requirements income age credit score tenure documents",
+@@ -127,27 +210,34 @@ def evaluate(req: EvaluateRequest):
+                 dedup_sources.append(s)
+ 
+         result = {
++            "schemaVersion": SCHEMA_VERSION,
+             "application_id": normalized_id,
+             "source": source,
+             "bank_name": bank_name,
+             "loan_type": loan_type,
++            "score_scale": 100,
++            "score_type": "COMPLIANCE",
+             **evaluation,
+             "policy_sources": dedup_sources,
+-            "rag_status": "COMPLETED",
++            "rag_status": "PARTIAL" if evidence_degraded else "COMPLETED",
+             "error": None,
++            "metadata": _metadata(),
+         }
+ 
+         repo.save_policy_rag_result(normalized_id, result, application)
+         return JSONResponse(status_code=200, content=result)
+ 
+-    except FileNotFoundError as e:
+-        raise HTTPException(status_code=500, detail=f"Local fallback unavailable: {e}")
+-    except KeyError as e:
+-        raise HTTPException(status_code=404, detail=str(e))
+-    except HTTPException:
+-        raise
+     except Exception as e:
++        # Never turn an unexpected system error into a fabricated score/status;
++        # surface it explicitly as FAILED with a structured error instead.
+         logger.exception("Unhandled error evaluating application_id=%s", application_id)
+-        raise HTTPException(status_code=500, detail=f"Internal error: {e}")
++        result = build_error_result(application_id, None, None, f"internal error: {e}",
++                                    source, rag_status="FAILED")
++        try:
++            if application_id:
++                repo.save_policy_rag_result(application_id, result, application)
++        except Exception:
++            logger.exception("Failed to persist FAILED result for application_id=%s", application_id)
++        return JSONResponse(status_code=200, content=result)
+     finally:
+         repo.close()
+diff --git a/models.py b/models.py
+index 65120f3..45e7418 100644
+--- a/models.py
++++ b/models.py
+@@ -1,9 +1,22 @@
+ from typing import List, Dict, Optional, Any
+-from pydantic import BaseModel
++from pydantic import BaseModel, ConfigDict
+ 
+ 
+ class EvaluateRequest(BaseModel):
+-    application_id: str
++    """
++    Accepts BOTH supported shapes on POST /policy-rag/evaluate:
++      1) Legacy:  {"application_id": "..."}
++      2) C2:      {"schemaVersion": "1.0", "application": {...full inline data...}}
++    `application_id` is optional at the model level because the C2 shape
++    carries its id inside `application`; input_normalizer resolves it.
++    `extra="allow"` lets any other C2 envelope fields pass through untouched
++    so main.py can inspect the raw payload for inline application data.
++    """
++    model_config = ConfigDict(extra="allow")
++
++    application_id: Optional[str] = None
++    schemaVersion: Optional[str] = None
++    application: Optional[Dict[str, Any]] = None
+ 
+ 
+ class PolicySource(BaseModel):
+diff --git a/rules_engine.py b/rules_engine.py
+index e3841f8..f74a77a 100644
+--- a/rules_engine.py
++++ b/rules_engine.py
+@@ -7,6 +7,7 @@ requirements.
+ """
+ from __future__ import annotations
+ 
++import re
+ from typing import Dict, Any, List, Optional
+ 
+ STATUS_MATCH = "MATCH"
+@@ -213,28 +214,101 @@ DOCUMENT_SYNONYMS = {
+ }
+ 
+ 
+-def evaluate_documents(required_documents: List[Dict], candidate_documents: List[str]) -> Dict:
++_QUANTITY_RE = re.compile(
++    r"(\d+)\s+(?:salary\s+slips?|pay\s*slips?|slips?|copies|sets|statements?)", re.I
++)
++_PERIOD_MONTHS_RE = re.compile(r"(\d+)\s*-?\s*months?\b", re.I)
++
++
++def _parse_document_requirement(label: str) -> "tuple[Optional[int], Optional[int]]":
++    """
++    Best-effort extraction of a document quantity (e.g. '3 salary slips')
++    and/or a period-in-months (e.g. '6 months bank statement') from a
++    policy's free-text required-document clause. Returns (None, None) when
++    the clause names a document type without a quantity/period constraint;
++    callers must not guess a default in that case.
++    """
++    quantity = None
++    period_months = None
++    q_match = _QUANTITY_RE.search(label)
++    if q_match:
++        quantity = int(q_match.group(1))
++    p_match = _PERIOD_MONTHS_RE.search(label)
++    if p_match:
++        period_months = int(p_match.group(1))
++    return quantity, period_months
++
++
++def evaluate_documents(required_documents: List[Dict], candidate_documents: List[str],
++                        document_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict:
++    """
++    For each policy-required document: checks type presence, and, when the
++    policy clause specifies a quantity or period (e.g. "3 salary slips",
++    "6 months bank statement"), checks that too against document_meta.
++    document_meta maps a canonical document code (e.g. "PAYSLIP") to
++    {"count": int, "period_months": int} when the application data supplied
++    it. If the policy requires a quantity/period but the application data
++    doesn't carry it, that requirement is UNAVAILABLE (never assumed MATCH).
++    """
++    document_meta = document_meta or {}
+     have_codes = [d.upper() for d in (candidate_documents or [])]
+     missing = []
+     matched = []
++    unavailable = []
+     for rd in required_documents:
+         label = rd["document"]
+         label_lower = label.lower()
+-        found = False
++        found_code = None
+         for code in have_codes:
+             phrases = DOCUMENT_SYNONYMS.get(code, [code.lower().replace("_", " ")])
+             if any(p in label_lower for p in phrases):
+-                found = True
++                found_code = code
+                 break
+-        if found:
+-            matched.append({"document": label, "source": rd["source"]})
++
++        if found_code is None:
++            missing.append({"document": label, "source": rd["source"], "reason": "document type not provided"})
++            continue
++
++        required_qty, required_period = _parse_document_requirement(label)
++        meta = document_meta.get(found_code, {})
++        reasons = []
++        status = STATUS_MATCH
++
++        if required_qty is not None:
++            provided_qty = meta.get("count")
++            if provided_qty is None:
++                status = STATUS_UNAVAILABLE
++                reasons.append(f"requires {required_qty}; quantity not provided in application data")
++            elif provided_qty < required_qty:
++                status = STATUS_FAIL
++                reasons.append(f"requires {required_qty}, provided {provided_qty}")
++
++        if required_period is not None and status != STATUS_FAIL:
++            provided_period = meta.get("period_months")
++            if provided_period is None:
++                status = STATUS_UNAVAILABLE
++                reasons.append(f"requires {required_period}-month period; period not provided in application data")
++            elif provided_period < required_period:
++                status = STATUS_FAIL
++                reasons.append(f"requires {required_period}-month period, provided {provided_period}")
++
++        entry = {"document": label, "source": rd["source"]}
++        if reasons:
++            entry["reason"] = "; ".join(reasons)
++
++        if status == STATUS_MATCH:
++            matched.append(entry)
++        elif status == STATUS_FAIL:
++            missing.append(entry)
+         else:
+-            missing.append({"document": label, "source": rd["source"]})
+-    return {"matched": matched, "missing": missing}
++            unavailable.append(entry)
++
++    return {"matched": matched, "missing": missing, "unavailable": unavailable}
+ 
+ 
+ def evaluate_application(structured_requirements: Dict, candidate: Dict,
+-                          loan_application: Dict, documents: List[str]) -> Dict:
++                          loan_application: Dict, documents: List[str],
++                          document_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict:
+     """
+     Returns the parameter-by-parameter evaluation, a weighted score, and
+     eligibility status per the scoring rules:
+@@ -272,9 +346,13 @@ def evaluate_application(structured_requirements: Dict, candidate: Dict,
+             outcome["weighted_score"] = float(weight if outcome["status"] == STATUS_MATCH else 0.0)
+             results[key] = outcome
+ 
+-    # Documents
+-    doc_eval = evaluate_documents(structured_requirements.get("required_documents", []), documents)
++    # Documents (type presence, plus quantity/period when the policy clause specifies one)
++    doc_eval = evaluate_documents(structured_requirements.get("required_documents", []), documents, document_meta)
+     missing_documents = [m["document"] for m in doc_eval["missing"]]
++    document_manual_review_flags = [
++        {"parameter": "required_documents", "reason": f"{u['document']}: {u.get('reason', 'quantity/period not verifiable')}"}
++        for u in doc_eval.get("unavailable", [])
++    ]
+ 
+     # Score: weighted sum across applicable parameters (MATCH or FAIL only)
+     applicable = {k: v for k, v in results.items() if v["status"] in (STATUS_MATCH, STATUS_FAIL)}
+@@ -294,7 +372,7 @@ def evaluate_application(structured_requirements: Dict, candidate: Dict,
+     manual_review_flags = [
+         {"parameter": k, "reason": v["note"]}
+         for k, v in results.items() if v.get("note") and "MANUAL_REVIEW" in v["note"]
+-    ]
++    ] + document_manual_review_flags
+ 
+     tracked_candidate_fields = {}
+     for field in sorted(TRACKED_CANDIDATE_FIELDS):
