@@ -10,8 +10,8 @@ load_dotenv()
 class Settings:
     # Mongo
     MONGODB_URI: str = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
-    MONGODB_DATABASE: str = os.getenv("MONGODB_DATABASE", "loan_processing")
-    MONGODB_COLLECTION: str = os.getenv("MONGODB_COLLECTION", "applications")
+    MONGODB_DATABASE: str = os.getenv("MONGODB_DATABASE", "test")
+    MONGODB_COLLECTION: str = os.getenv("MONGODB_COLLECTION", "finalapplications")
     MONGODB_SERVER_SELECTION_TIMEOUT_MS: int = int(
         os.getenv("MONGODB_SERVER_SELECTION_TIMEOUT_MS", "3000")
     )

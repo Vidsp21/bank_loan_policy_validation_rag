@@ -6,6 +6,7 @@ import os
 from typing import Optional, Dict, Any
 import logging
 
+from bson import ObjectId
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
@@ -43,7 +44,13 @@ class MongoRepository:
 
     def get_application(self, application_id: str) -> Dict:
         try:
-            doc = self._collection.find_one({"application_id": application_id})
+            doc = None
+            if ObjectId.is_valid(application_id):
+                doc = self._collection.find_one({"_id": ObjectId(application_id)})
+            if doc is None:
+                # Keep support for older local/test documents that use a string
+                # application_id instead of MongoDB's _id.
+                doc = self._collection.find_one({"application_id": application_id})
         except PyMongoError as e:
             raise ConnectionError(f"MongoDB query failed: {e}") from e
         if not doc:
@@ -62,10 +69,17 @@ class MongoRepository:
 
     def update_policy_result_in_mongodb(self, application_id: str, result: Dict[str, Any]) -> bool:
         try:
-            update_res = self._collection.update_one(
-                {"application_id": application_id},
-                {"$set": {"policyRagResult": result}},
-            )
+            update_res = None
+            if ObjectId.is_valid(application_id):
+                update_res = self._collection.update_one(
+                    {"_id": ObjectId(application_id)},
+                    {"$set": {"policyRagResult": result}},
+                )
+            if not update_res or update_res.matched_count == 0:
+                update_res = self._collection.update_one(
+                    {"application_id": application_id},
+                    {"$set": {"policyRagResult": result}},
+                )
             return bool(update_res.matched_count > 0)
         except PyMongoError as e:
             logger.warning("MongoDB write unavailable for application_id=%s: %s", application_id, e)

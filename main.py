@@ -12,6 +12,7 @@ authentication, or final loan-decision logic. It also does NOT call or
 depend on Risk Detection (downstream of this service).
 """
 import logging
+import os
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
@@ -100,7 +101,23 @@ def build_error_result(application_id: Optional[str], bank_name, loan_type, mess
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    repo = None
+    mongodb_available = False
+    try:
+        repo = MongoRepository()
+        mongodb_available = repo.is_mongodb_available()
+    except Exception:
+        logger.warning("MongoDB health check could not initialize the client")
+    finally:
+        if repo is not None:
+            repo.close()
+    return {
+        "status": "ok",
+        "mongodb": {
+            "configured": bool(os.getenv("MONGODB_URI")),
+            "available": mongodb_available,
+        },
+    }
 
 
 @app.post("/policy-rag/evaluate")
